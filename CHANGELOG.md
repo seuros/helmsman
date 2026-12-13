@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.6](https://github.com/seuros/helmsman/compare/v0.5.5...v0.5.6) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** lock mcp-host 0.30 and rama 0.5 ([5095bed](https://github.com/seuros/helmsman/commit/5095bed50c2d2356663248ca4b7608073027c598))
+
 ## [0.5.5](https://github.com/seuros/helmsman/compare/v0.5.4...v0.5.5) (2026-11-19)
 
 
