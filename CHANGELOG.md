@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/seuros/helmsman/compare/v0.5.6...v0.6.0) (2026-12-17)
+
+
+### Features
+
+* serve stateless clients on mcp-host 0.37 ([2f1aca0](https://github.com/seuros/helmsman/commit/2f1aca01102804f1f95555bce3f62710426dfe10))
+
 ## [0.5.6](https://github.com/seuros/helmsman/compare/v0.5.5...v0.5.6) (2026-12-13)
 
 
