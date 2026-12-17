@@ -213,8 +213,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // MCP server mode
-    let project_ctx_handle = helmsman.project_ctx_handle();
     let helmsman = Arc::new(helmsman);
+    let rooted = Arc::clone(&helmsman);
     let goals = Arc::new(goals::Goals::default());
     let initialized_goals = Arc::clone(&goals);
     let server = Server::builder(MCP_NAME, MCP_VERSION)
@@ -230,31 +230,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         // JSON-RPC errors instead of deadlocking the transport.
         .with_runtime_config(mcp_host::prelude::ServerRuntimeConfig::default())
         .on_initialized(move |session_id, requester| {
-            let ctx_handle = project_ctx_handle.clone();
+            let helmsman = Arc::clone(&rooted);
             let goals = Arc::clone(&initialized_goals);
             async move {
                 if let Some(req) = requester {
                     goals.initialized(&session_id, req.clone());
-                    let Ok(roots) = req.request_roots(None).await else {
-                        return;
-                    };
-                    let cwd = roots
-                        .first()
-                        .and_then(|r| r.uri.strip_prefix("file://").map(String::from));
-                    if let Ok(mut ctx) = ctx_handle.write() {
-                        ctx.cwd = cwd;
+                    if let Ok(roots) = req.request_roots(None).await {
+                        helmsman.set_roots(&roots);
                     }
                 }
             }
         })
         .build();
 
-    HelmsmanServer::router()?.register_all(
-        server.tool_registry(),
-        server.prompt_manager(),
-        server.resource_manager(),
-        helmsman,
-    )?;
+    helmsman.register(&server)?;
     for kind in goals::Kind::ALL {
         server
             .tool_registry()

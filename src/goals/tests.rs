@@ -6,17 +6,19 @@ use mcp_host::server::multiplexer::RequestMultiplexer;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 fn session() -> Session {
-    session_with_capabilities(json!({
-        "experimental":{CAPABILITY:{"version":VERSION,"client":"free_chaos","durable":true}}
-    }))
+    session_with_capabilities(supported_capability(), ProtocolVersion::LATEST_HANDSHAKE)
 }
 
-fn session_with_capabilities(capabilities: Value) -> Session {
+fn supported_capability() -> Value {
+    json!({"version":VERSION,"client":"free_chaos","durable":true})
+}
+
+fn session_with_capabilities(capability: Value, version: ProtocolVersion) -> Session {
     let session = Session::new();
     assert!(session.initialize(
         Implementation::new("helmsman-test", "1"),
-        serde_json::from_value(capabilities).unwrap(),
-        ProtocolVersion::LATEST,
+        serde_json::from_value(json!({"experimental":{CAPABILITY:capability}})).unwrap(),
+        version,
         serde_json::from_value(json!({"tools": {"listChanged": true}, "logging": {}})).unwrap(),
     ));
     assert!(session.mark_ready());
@@ -350,13 +352,23 @@ fn unsupported_clients_and_unrestored_sessions_have_no_goal_tools() {
         !GoalTool(Kind::Start, Arc::clone(&goals)).is_visible(&VisibilityContext::new(&session))
     );
     publish(&session, &empty());
-    for capability in [
-        json!(null),
-        json!({"version":1,"client":"free_chaos","check":true}),
-        json!({"version":2,"client":"codex","durable":true}),
-        json!({"version":2,"client":"free_chaos"}),
+    for (capability, version) in [
+        (json!(null), ProtocolVersion::LATEST_HANDSHAKE),
+        (
+            json!({"version":1,"client":"free_chaos","check":true}),
+            ProtocolVersion::LATEST_HANDSHAKE,
+        ),
+        (
+            json!({"version":2,"client":"codex","durable":true}),
+            ProtocolVersion::LATEST_HANDSHAKE,
+        ),
+        (
+            json!({"version":2,"client":"free_chaos"}),
+            ProtocolVersion::LATEST_HANDSHAKE,
+        ),
+        (supported_capability(), ProtocolVersion::LATEST),
     ] {
-        let session = session_with_capabilities(json!({"experimental":{CAPABILITY:capability}}));
+        let session = session_with_capabilities(capability, version);
         publish(&session, &empty());
         assert!(
             !GoalTool(Kind::Start, Arc::clone(&goals))

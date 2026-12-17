@@ -4,15 +4,19 @@ use crate::config::Config;
 use crate::engine::{EngineError, ProjectContext, TemplateEngine};
 use crate::models::{DEFAULT_MODEL_ID, ModelContext, ModelResolver};
 use mcp_host::prelude::*;
+use mcp_host::protocol::types::{InputRequest, Root};
+use mcp_host::registry::steps::{Step, StepError, asking, drive};
 use serde_json::Value;
 use std::sync::{Arc, RwLock};
+
+const ROOTS: &str = "roots";
 
 /// Helmsman MCP server.
 pub struct HelmsmanServer {
     resolver: ModelResolver,
     engine: TemplateEngine,
-    /// Shared project context, populated by on_initialized hook from client roots.
-    project_ctx: Arc<RwLock<ProjectContext>>,
+    /// Project context from client roots; `None` until a client answered.
+    project_ctx: RwLock<Option<ProjectContext>>,
 }
 
 #[cfg(test)]
@@ -25,7 +29,7 @@ impl HelmsmanServer {
         Self {
             resolver,
             engine,
-            project_ctx: Arc::new(RwLock::new(ProjectContext::default())),
+            project_ctx: RwLock::new(None),
         }
     }
 
@@ -37,17 +41,51 @@ impl HelmsmanServer {
         Ok(Self::new(&config, engine))
     }
 
-    /// Shared project context handle (for the on_initialized hook).
-    pub fn project_ctx_handle(&self) -> Arc<RwLock<ProjectContext>> {
-        self.project_ctx.clone()
+    /// Register the prompts and resources on `server`.
+    pub fn register(self: Arc<Self>, server: &Server) -> Result<(), Box<dyn std::error::Error>> {
+        server.register_router(Self::router()?, self)?;
+        let roots = asking(false, false, true).optional();
+        for prompt in ["instructions", "skill"] {
+            server
+                .prompt_manager()
+                .set_prompt_asks(prompt, roots.clone());
+        }
+        server
+            .resource_manager()
+            .set_resource_asks("skill:///{name}", roots);
+        Ok(())
     }
 
-    /// Read the current project context snapshot.
-    fn current_project_ctx(&self) -> ProjectContext {
-        self.project_ctx
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone()
+    /// Populate the project context from the client's roots.
+    pub fn set_roots(&self, roots: &[Root]) {
+        let cwd = roots
+            .first()
+            .and_then(|r| r.uri.strip_prefix("file://").map(String::from));
+        *self.project_ctx.write().unwrap_or_else(|e| e.into_inner()) = Some(ProjectContext {
+            cwd,
+            ..Default::default()
+        });
+    }
+
+    async fn project_ctx<E: StepError>(&self, ctx: &Ctx<'_>) -> Result<ProjectContext, E> {
+        drive(ctx, |_: Option<()>, answers| async move {
+            if let Some(roots) = answers.roots(ROOTS) {
+                self.set_roots(&roots);
+            }
+            let known = self
+                .project_ctx
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone();
+            Ok(match known {
+                // A session's roots come from the initialized hook, best effort.
+                None if ctx.session.is_stateless() && ctx.supports_roots() => {
+                    Step::ask((), ROOTS, InputRequest::Roots)
+                }
+                known => Step::Done(known.unwrap_or_default()),
+            })
+        })
+        .await
     }
 
     fn model_context(&self, model_id: &str, tier_override: Option<&str>) -> ModelContext {
@@ -328,12 +366,12 @@ impl HelmsmanServer {
             required = true
         )
     )]
-    async fn instructions(&self, _ctx: Ctx<'_>, args: Value) -> PromptResult {
+    async fn instructions(&self, ctx: Ctx<'_>, args: Value) -> PromptResult {
         let model_id = model_id_arg(&args);
 
         let model_ctx = self.resolve_model(model_id);
         let tier = model_ctx.tier.clone();
-        let project_ctx = self.current_project_ctx();
+        let project_ctx = self.project_ctx::<PromptError>(&ctx).await?;
 
         match self.engine.render(model_ctx, Some(project_ctx)) {
             Ok(instructions) => prompt_with_description(
@@ -370,7 +408,7 @@ impl HelmsmanServer {
             required = false
         )
     )]
-    async fn skill_prompt(&self, _ctx: Ctx<'_>, args: Value) -> PromptResult {
+    async fn skill_prompt(&self, ctx: Ctx<'_>, args: Value) -> PromptResult {
         let name = args.get("name").and_then(|v| v.as_str()).unwrap_or("");
         let model_id = model_id_arg(&args);
 
@@ -389,7 +427,7 @@ impl HelmsmanServer {
         let model_ctx = self.resolve_model(model_id);
         let tier = model_ctx.tier.clone();
 
-        let project_ctx = self.current_project_ctx();
+        let project_ctx = self.project_ctx::<PromptError>(&ctx).await?;
 
         match self.engine.render_skill(name, model_ctx, Some(project_ctx)) {
             Ok(content) => prompt_with_description(
@@ -447,7 +485,7 @@ impl HelmsmanServer {
 
         // Use default model for rendering
         let model_ctx = self.resolve_model(DEFAULT_MODEL_ID);
-        let project_ctx = self.current_project_ctx();
+        let project_ctx = self.project_ctx::<ResourceError>(&ctx).await?;
 
         match self.engine.render_skill(name, model_ctx, Some(project_ctx)) {
             Ok(rendered) => {

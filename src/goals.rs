@@ -66,13 +66,14 @@ pub struct Goals {
 }
 
 fn supported(session: &Session) -> bool {
-    session
-        .capabilities()
-        .and_then(|c| c.experimental.as_ref())
-        .and_then(|c| c.get(CAPABILITY))
-        .is_some_and(|c| {
-            c["version"] == VERSION && c["client"] == "free_chaos" && c["durable"] == true
-        })
+    !session.is_stateless()
+        && session
+            .capabilities()
+            .and_then(|c| c.experimental.as_ref())
+            .and_then(|c| c.get(CAPABILITY))
+            .is_some_and(|c| {
+                c["version"] == VERSION && c["client"] == "free_chaos" && c["durable"] == true
+            })
 }
 
 fn state(session: &Session) -> Option<Restored> {
