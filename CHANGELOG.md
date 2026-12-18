@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/seuros/helmsman/compare/v0.6.0...v0.6.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** require mcp-host 0.40 ([c1d06fb](https://github.com/seuros/helmsman/commit/c1d06fb0a173721f5ed119e1ef6f70d195ab194b))
+
 ## [0.6.0](https://github.com/seuros/helmsman/compare/v0.5.6...v0.6.0) (2026-12-17)
 
 
