@@ -218,6 +218,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let goals = Arc::new(goals::Goals::default());
     let initialized_goals = Arc::clone(&goals);
     let server = Server::builder(MCP_NAME, MCP_VERSION)
+        // Goal hydration needs a persistent session and client callbacks.
+        .with_sessions_only()
         .with_instructions("Resources: skill:/// (list), skill:///{name} (render, default model).")
         .with_prompts(true)
         .with_tools(true)
