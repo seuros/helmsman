@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.3](https://github.com/seuros/helmsman/compare/v0.6.2...v0.6.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* require stateful MCP sessions for goal hydration ([6a9f077](https://github.com/seuros/helmsman/commit/6a9f077cbe3034e855e093e99ee31b8d870bb6ba))
+
 ## [0.6.2](https://github.com/seuros/helmsman/compare/v0.6.1...v0.6.2) (2026-12-18)
 
 
