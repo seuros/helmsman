@@ -1,6 +1,33 @@
 use super::*;
 
 #[test]
+fn current_families_and_provider_namespaces() {
+    let mut config = Config::default();
+    config.defaults.tier = "unmatched".into();
+    config
+        .models
+        .insert("local/gpt-6.3-astra".into(), "engineer".into());
+    let resolver = ModelResolver::new(&config);
+    for (id, tier) in [
+        (DEFAULT_MODEL_ID, "engineer"),
+        ("anthropic/claude-haiku-4-5", "monkey"),
+        ("claude-4-5-opus", "agi"),
+        ("openai/gpt-6.3-astra", "agi"),
+        ("local/gpt-6.3-astra", "engineer"),
+        ("gpt-6.2-sol", "engineer"),
+        ("gpt-6-luna", "monkey"),
+        ("gpt-5.6-luna", "monkey"),
+        ("gpt-5.5-high", "agi"),
+        ("gpt-5-mini", "monkey"),
+        ("google/gemini-3-flash-preview", "monkey"),
+        ("gemini-3.1-pro-preview", "engineer"),
+        ("unknown/provider", "unmatched"),
+    ] {
+        assert_eq!(resolver.resolve(id), tier, "{id}");
+    }
+}
+
+#[test]
 fn test_resolve_agi() {
     let config = Config::default();
     let resolver = ModelResolver::new(&config);

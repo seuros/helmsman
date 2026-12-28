@@ -93,17 +93,20 @@ Three capability tiers, parallel to Anthropic's model siblings. Could expand to 
 ### `monkey`
 Follows instructions. Useful but needs guardrails. Tell it exactly what to do, what NOT to do, and keep it inside the perimeter. Without guidance, it will hallucinate packages and invent APIs.
 
-*Examples: Haiku, GPT-5.2 mini, Gemini Flash*
+*Examples: Haiku, GPT mini/nano, Luna, Gemini Flash*
 
 ### `engineer`
 Knows the basics. Competent but lacks judgment. Will delete your 300GB cache to fix a bug. Bug fixed, but now you wait 4 hours for it to rebuild. Needs boundaries, not hand-holding.
 
-*Examples: Sonnet, GPT-5.2 medium, Gemini Pro*
+*Examples: Sonnet, GPT medium, Sol, Gemini Pro*
 
 ### `agi`
 The architect. Don't explain how to use cargo or how to publish. It knows. Give it constraints and goals, not procedures. Wasting tokens on step-by-step instructions is burning money.
 
-*Examples: Opus, GPT-5.2 high/xhigh, DeepSeek R3*
+*Examples: Opus, GPT high/xhigh, Astra, DeepSeek R3*
+
+Provider-qualified IDs such as `openai/gpt-6.3-astra` match the full ID
+first, then the model name after the last slash.
 
 **Shortcuts:** `a`/`architect` (agi), `e`/`eng`/`standard` (engineer), `m`/`basic`/`simple` (monkey)
 

@@ -30,7 +30,7 @@ struct Cli {
     skill: Option<String>,
 
     /// Model ID (used with --skill)
-    #[usage(short, long, default_value_t = DEFAULT_MODEL_ID.to_string(), default = "claude-4-5-sonnet")]
+    #[usage(short, long, default_value_t = DEFAULT_MODEL_ID.to_string(), default = "claude-sonnet-4-6")]
     model: String,
 
     /// Override tier regardless of model mapping (agi, engineer, monkey)
