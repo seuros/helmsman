@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.4](https://github.com/seuros/helmsman/compare/v0.6.3...v0.6.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* resolve current model families and fast-path common globs ([da6171b](https://github.com/seuros/helmsman/commit/da6171b331b422b7052898aba1a6d8bd865cdae1))
+
+
+### Performance Improvements
+
+* parse embedded models once on default startup ([d00284e](https://github.com/seuros/helmsman/commit/d00284e90ec3634210d31e5cb8aec86c3195e1c4))
+
 ## [0.6.3](https://github.com/seuros/helmsman/compare/v0.6.2...v0.6.3) (2026-12-26)
 
 
