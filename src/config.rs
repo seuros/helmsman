@@ -84,7 +84,10 @@ impl Config {
             }
         }
 
-        let mut config = config.unwrap_or_default();
+        // The default already loads the embedded model map.
+        let Some(mut config) = config else {
+            return Ok(Self::default());
+        };
 
         // Load models from models.toml
         let models = Self::load_models();
